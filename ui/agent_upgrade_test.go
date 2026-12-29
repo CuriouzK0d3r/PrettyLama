@@ -86,9 +86,9 @@ func TestRunSummaryAndUndoAll(t *testing.T) {
 	}
 }
 
-// ---- A key: one-keystroke auto-approve --------------------------------------
+// ---- A key: confirmed, session-only auto-approve ----------------------------
 
-func TestApprovalAutoApproveKeyFlipsPolicy(t *testing.T) {
+func TestApprovalAutoApproveKeyNeedsConfirmationAndIsSessionOnly(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
 
@@ -124,10 +124,29 @@ func TestApprovalAutoApproveKeyFlipsPolicy(t *testing.T) {
 	}
 	promptCount++
 
-	// A: auto-approve everything for the session.
-	a.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("A")})
-	if a.approvalPolicy != "always" {
-		t.Fatalf("A must set policy to always, got %q", a.approvalPolicy)
+	// The first A only arms auto-approve: nothing runs yet and the hint
+	// line turns into a warning.
+	pressA := func() { a.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("A")}) }
+	pressA()
+	if a.sessionAutoApprove || a.state != stateToolApproval {
+		t.Fatal("a single A must not auto-approve")
+	}
+	if card := stripANSI(a.renderApprovalCard(CurrentTheme)); !strings.Contains(card, "press A again") {
+		t.Errorf("armed card should warn before confirming:\n%s", card)
+	}
+	// The second A confirms, for this session only: nothing is saved.
+	pressA()
+	if !a.sessionAutoApprove {
+		t.Fatal("A A must turn on session auto-approve")
+	}
+	if a.approvalPolicy != "ask" {
+		t.Errorf("A must not change the saved policy, got %q", a.approvalPolicy)
+	}
+	if cfg, _ := storage.LoadConfig(); cfg != nil && cfg.ApprovalPolicy != "" && cfg.ApprovalPolicy != "ask" {
+		t.Errorf("A must not persist auto-approve, config has %q", cfg.ApprovalPolicy)
+	}
+	if bar := stripANSI(a.renderModeBar(CurrentTheme)); !strings.Contains(bar, "auto-approve") {
+		t.Errorf("mode bar should warn while auto-approving: %q", bar)
 	}
 
 	// The whole run finishes with no further prompts.
@@ -343,5 +362,43 @@ func TestPlanModePersistsInConfig(t *testing.T) {
 	}
 	if !cfg.PlanMode {
 		t.Fatal("plan mode should be persisted to config.json")
+	}
+}
+
+func TestApprovalAutoApproveDisarmsOnOtherKey(t *testing.T) {
+	t.Chdir(t.TempDir())
+	a := newTestApp(t)
+	a.agentMode = true
+	tc := ollama.ToolCall{Function: ollama.ToolCallFunction{Name: "write_file", Arguments: map[string]any{"path": "x.txt", "content": "x"}}}
+	a.approvalCurrent = &tc
+	a.state = stateToolApproval
+
+	a.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("A")})
+	if !a.autoApproveArmed {
+		t.Fatal("first A should arm auto-approve")
+	}
+	a.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("x")})
+	if a.autoApproveArmed || a.sessionAutoApprove {
+		t.Fatal("another key must disarm without enabling auto-approve")
+	}
+	if a.state != stateToolApproval || a.approvalCurrent == nil {
+		t.Fatal("the pending call must still be waiting for a decision")
+	}
+	if _, err := os.Stat("x.txt"); err == nil {
+		t.Fatal("nothing may run while disarming")
+	}
+	// A fresh A starts over at the arming step.
+	a.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("A")})
+	if a.sessionAutoApprove {
+		t.Fatal("A after a disarm must arm again, not confirm")
+	}
+}
+
+func TestPolicyAskClearsSessionAutoApprove(t *testing.T) {
+	a := newTestApp(t)
+	a.sessionAutoApprove = true
+	a.cmdAgentExtended([]string{"policy", "ask"})
+	if a.sessionAutoApprove || a.autoApproving() {
+		t.Fatal("/agent policy ask must turn prompts back on")
 	}
 }

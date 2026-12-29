@@ -214,8 +214,16 @@ type App struct {
 	// pause for confirmation before running. approvalPolicy is "ask" (every
 	// call), "always" (no prompts this session) or "never"; approvalAlways
 	// remembers tools the user allowed for the session via [a].
-	approvalPolicy       string
-	sessionAllowed       map[string]bool
+	approvalPolicy string
+	sessionAllowed map[string]bool
+	// sessionAutoApprove is set by [A] at the approval prompt: every
+	// mutating tool runs unprompted until the app exits. Unlike
+	// /agent policy always it is never saved, so it can't leak into the
+	// next session or another project.
+	sessionAutoApprove bool
+	// autoApproveArmed is true after a first [A] press; a second [A]
+	// confirms, any other key disarms.
+	autoApproveArmed     bool
 	agentRoundCap        int
 	agentCommandTimeout  int // run_command cap in seconds; 0 = agentCommandTimeout default
 	approvalQueue        []ollama.ToolCall

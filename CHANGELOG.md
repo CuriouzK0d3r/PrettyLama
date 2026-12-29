@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Fuzz tests for the agent's path jail, git ref validation and fuzzy edit
+  matching, run in CI.
+
+### Changed
+
+- **Auto-approve (`A`) now takes two presses and lasts only for the current
+  session.** Previously one `A` saved the `always` policy to config.json, so
+  it silently applied to every later session in any project. A
+  `⚠ auto-approve` chip shows in the mode bar whenever prompts are off.
+- The docs now state clearly that `run_command` is not sandboxed.
+
+### Fixed
+
+- **Security:** the agent's path jail could be escaped through a symlink
+  that points outside the project, when the rest of the path didn't exist
+  yet (`outlink/new/dir/file`): `write_file` created the missing
+  directories and wrote outside the project. Broken (dangling) symlinks are
+  now refused too.
+
 ## [0.1.0]
 
 First public release.

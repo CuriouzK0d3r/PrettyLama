@@ -144,7 +144,9 @@ Agent mode wires the model's tool-calling into a closed loop:
 
 1. The stream ends with `ToolCalls`; `finalizeAgentTurn` records the
    assistant turn and dispatches:
-   - **mutating tools** needing approval → `approvalQueue` →
+   - **mutating tools** needing approval (`toolNeedsApproval`: the policy,
+     the per-session allow-list from `a`, and `sessionAutoApprove` from a
+     confirmed `A A`, which is never persisted) → `approvalQueue` →
      `stateToolApproval` (diff preview, `y/a/A/n/esc`)
    - **mutating tools** auto-approved → synchronous run with an undo
      snapshot (`takeUndoSnapshot` snapshots affected files)
@@ -154,9 +156,16 @@ Agent mode wires the model's tool-calling into a closed loop:
 2. Every tool gets a `tool`-role message appended to the transcript, and
    the run loops back to `startStream` until the model replies without
    tool calls or hits the round cap.
-3. `run_command` runs with a 30 s timeout (raised via `/agent timeout`,
-   up to 1 h), truncated output, and a
-   deny-list of destructive patterns. Git tools validate every argument
+3. Every path a tool touches goes through `resolveAgentPath`, the path
+   jail: it resolves symlinks along the longest existing prefix
+   (`resolveExistingPrefix`, so missing directories behind an outward link
+   are caught), refuses broken or looping links, and rejects anything
+   outside the working directory. `FuzzResolveAgentPath` checks that
+   invariant; CI fuzzes it on every push.
+4. `run_command` runs with a 30 s timeout (raised via `/agent timeout`,
+   up to 1 h), truncated output, and a deny-list of destructive patterns,
+   an accident guard rather than a security boundary: commands are not
+   sandboxed. Git tools validate every argument
    against a strict character class; `git_commit` never stages or
    bypasses hooks.
 

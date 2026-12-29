@@ -258,7 +258,7 @@ add/commit/push) pause at an **approval card** with a colorized diff:
 
 - `y` — approve this call
 - `a` — approve this tool for the rest of the session
-- `A` — auto-approve everything (persists as `policy always`)
+- `A` `A` — auto-approve everything until you quit (the first `A` arms it, the second confirms; never saved)
 - `n` — deny; the model is told and can adjust
 - `esc` — abort the whole run
 
@@ -274,6 +274,12 @@ Tuning:
 Git operations are deliberately conservative: commits never stage anything
 or pass `--no-verify`, and pushes can't force-push. `run_command` refuses a
 deny-list of destructive patterns and enforces the command timeout.
+
+The deny-list only catches accidents — it is **not** a sandbox. An approved
+command runs with your full permissions, so read it before you press `y`.
+File tools, by contrast, are jailed to the project directory, symlinks
+included. See the README's
+[approval-gate notes](../README.md#what-the-approval-gate-does-and-doesnt-protect).
 
 ## Plan mode
 

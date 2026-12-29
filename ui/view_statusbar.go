@@ -109,6 +109,9 @@ func (a *App) renderModeBar(t Theme) string {
 	} else {
 		chips = append(chips, lipgloss.NewStyle().Foreground(t.Subtle).Render("agent ✗"))
 	}
+	if a.agentMode && a.autoApproving() {
+		chips = append(chips, lipgloss.NewStyle().Foreground(t.Warning).Bold(true).Render("⚠ auto-approve"))
+	}
 	if a.planMode {
 		chips = append(chips, modeChip(t, "plan ✓"))
 	}

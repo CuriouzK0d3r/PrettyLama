@@ -361,8 +361,10 @@ attachment and `0` clears the tray — no need to return to the chat first.
 ## Agent mode
 
 Toggle with `/agent` (or `/agent on` / `/agent off`). The model gets a
-sandboxed toolkit, jailed to the directory PrettyLama was launched in
-(symlink-proof).
+toolkit whose file tools are jailed to the directory PrettyLama was launched
+in (symlinks are resolved, so a link can't point a read or write outside it).
+Shell commands are **not** sandboxed: see
+[What the approval gate does and doesn't protect](#what-the-approval-gate-does-and-doesnt-protect).
 
 Read-only tools run without asking: `read_file` (with optional
 `offset`/`limit` line ranges for big files), `list_files`, `grep_files`
@@ -379,18 +381,21 @@ Mutating tools pause the run at an approval card showing a colorized diff
 
 - `y` — approve this call
 - `a` — approve this tool for the rest of the session
-- `A` — auto-approve everything: switches the approval policy to `always`
-  (persisted, same as `/agent policy always`), runs the current call and
-  any already-queued ones without further prompts. Restore prompts with
-  `/agent policy ask`.
+- `A` `A` — auto-approve everything until you quit. The first `A` only
+  arms it (the hint line turns into a warning); press `A` again to confirm,
+  or any other key to cancel. It runs the current call and any queued ones
+  without further prompts, is **never saved**, and a `⚠ auto-approve` chip
+  stays in the mode bar while it's on. `/agent policy ask` turns prompts
+  back on.
 - `n` — deny; the model is told and can adjust course
 - `esc` — abort the whole run (nothing is changed)
 
 Tuning:
 
 - `/agent policy ask|always|never` — approval default (`ask` prompts every
-  mutating call; `never` skips all prompts — with care). Persisted in
-  `config.json`.
+  mutating call; `always` and `never` both skip all prompts — with care).
+  Unlike `A A`, this is saved in `config.json` and applies to future
+  sessions too; the `⚠ auto-approve` chip shows whenever prompts are off.
 - `/agent rounds <n>` — raise the tool-round cap (default 8) for models that
   need longer chains.
 - `/agent timeout <seconds>` — the `run_command` cap (default 30 s, max
@@ -415,10 +420,29 @@ reflects the live state of the run (front matter carries the model and
 `progress: done/total`). `/plan save` rewrites the file manually, `/plan
 off` stops mirroring. The flag persists across launches.
 
-`run_command` refuses a small deny-list of destructive patterns (`rm -rf /`,
-`sudo`, …) even when approved; it runs with a 30 s timeout (configurable
-via `/agent timeout`, up to 1 h) and truncated
-output.
+`run_command` runs with a 30 s timeout (configurable via `/agent timeout`,
+up to 1 h) and truncated output.
+
+### What the approval gate does and doesn't protect
+
+- **File tools** (`read_file`, `write_file`, `edit_file`, `git_add`, …) are
+  confined to the project directory. Absolute paths, `..` and symlinks that
+  lead outside (including through directories that don't exist yet, and
+  broken links) are refused.
+- **`run_command` is not sandboxed.** An approved command runs as you, with
+  your full permissions, through your shell — it can read or change
+  anything you can. A small deny-list refuses a few obviously destructive
+  patterns (`rm -rf /`, `sudo`, `mkfs`, …), but it is a seatbelt against
+  accidents, **not a security boundary**: quoting, variables or a script
+  file trivially get around it. **Read every command before approving it**,
+  and prefer `y` over `a`/`A` for `run_command`.
+- **MCP tools** run inside their server process with whatever access that
+  server has; PrettyLama gates the call, not what the server does with it.
+- **Auto-approve** (`A A`, or `/agent policy always|never`) removes the only
+  human check. Use it only in throwaway checkouts or containers.
+- Models can be steered by text they read — a file, a web page from
+  `fetch_url`, a search result. Treat a run that read untrusted content
+  with extra suspicion before approving what it proposes.
 
 ## MCP servers
 
@@ -484,7 +508,12 @@ go test -race ./... # run tests with the race detector
 ```
 
 CI (`.github/workflows/ci.yml`) runs build, vet, a formatting check and
-`go test -race ./...` on Linux, macOS and Windows for every push and PR.
+`go test -race ./...` on Linux, macOS and Windows for every push and PR, plus
+a short fuzzing pass over the agent's safety checks. To fuzz one locally:
+
+```sh
+go test ./ui -run '^$' -fuzz '^FuzzResolveAgentPath$' -fuzztime 1m
+```
 
 To stamp a version into the binary (shown by `/version`):
 

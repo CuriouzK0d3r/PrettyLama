@@ -383,23 +383,42 @@ func resolveAgentPath(path string) (string, error) {
 	}
 	full := filepath.Join(wd, clean)
 
-	// Resolve symlinks along the deepest existing component so a link that
-	// points outside the project can't smuggle reads/writes past the jail.
-	resolved, rerr := filepath.EvalSymlinks(full)
-	if rerr != nil {
-		// The target may not exist yet (write_file). Resolve the parent and
-		// re-join the final element.
-		parent := filepath.Dir(full)
-		if rp, perr := filepath.EvalSymlinks(parent); perr == nil {
-			resolved = filepath.Join(rp, filepath.Base(full))
-		} else {
-			resolved = full
-		}
+	// Resolve symlinks along the longest existing prefix so a link that
+	// points outside the project can't smuggle reads/writes past the jail —
+	// even when the rest of the path doesn't exist yet (write_file creates
+	// missing directories, so "outlink/new/dir/file" must still be caught).
+	resolved, err := resolveExistingPrefix(full)
+	if err != nil {
+		return "", fmt.Errorf("path %q: %v", path, err)
 	}
 	if resolved != wd && !strings.HasPrefix(resolved, wd+string(filepath.Separator)) {
 		return "", fmt.Errorf("path %q is outside the working directory", path)
 	}
 	return full, nil
+}
+
+// resolveExistingPrefix returns p with every symlink resolved in its longest
+// existing prefix, and the components that don't exist yet appended
+// unchanged. A component that exists but can't be resolved — a dangling or
+// looping symlink — is an error: writing through it would create its target
+// wherever it points.
+func resolveExistingPrefix(p string) (string, error) {
+	var rest []string
+	cur := p
+	for {
+		if r, err := filepath.EvalSymlinks(cur); err == nil {
+			return filepath.Join(append([]string{r}, rest...)...), nil
+		}
+		if _, err := os.Lstat(cur); err == nil {
+			return "", fmt.Errorf("%s is a broken or looping symlink", filepath.Base(cur))
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return p, nil
+		}
+		rest = append([]string{filepath.Base(cur)}, rest...)
+		cur = parent
+	}
 }
 
 // toolNeedsApproval reports whether a tool call must be confirmed by the user
@@ -410,10 +429,17 @@ func (a *App) toolNeedsApproval(name string) bool {
 	if !a.isMutatingTool(name) {
 		return false
 	}
-	if a.sessionAllowed[name] {
+	if a.sessionAllowed[name] || a.sessionAutoApprove {
 		return false
 	}
 	return a.approvalPolicy == "" || a.approvalPolicy == "ask"
+}
+
+// autoApproving reports whether mutating tools currently run without a
+// prompt — via [A] for this session or a saved always/never policy. The mode
+// bar shows a warning chip while it is true.
+func (a *App) autoApproving() bool {
+	return a.sessionAutoApprove || a.approvalPolicy == "always" || a.approvalPolicy == "never"
 }
 
 // roundCap is the effective tool-round cap for the current run.

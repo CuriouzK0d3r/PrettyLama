@@ -37,3 +37,18 @@ jobs:
 
       - name: Test with race detector
         run: go test -race ./...
+  fuzz:
+    name: Fuzz agent guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Fuzz (20s per target)
+        run: |
+          for target in FuzzResolveAgentPath FuzzIsGitRefSafe FuzzResolveEditRange; do
+            go test ./ui -run '^$' -fuzz "^${target}\$" -fuzztime 20s
+          done

@@ -19,9 +19,9 @@ import (
 //
 // Flow: finalizeAgentTurn puts mutating calls into approvalQueue and opens
 // stateToolApproval for the first one. The user answers with y (approve
-// once), a (approve this tool for the session), A (auto-approve everything
-// for the rest of the session — sets the policy to "always"), n (deny — the
-// model is told) or esc (abort the whole run). After every call has a
+// once), a (approve this tool for the session), A twice (auto-approve
+// everything until the app exits — never saved), n (deny — the model is told)
+// or esc (abort the whole run). After every call has a
 // result the agent loop continues by requesting a fresh stream with the
 // gathered results.
 
@@ -118,6 +118,10 @@ func (a *App) renderApprovalCard(t Theme) string {
 
 	hints := lipgloss.NewStyle().Foreground(t.Subtle).Render(
 		"[y] approve   [a] always this tool   [A] auto-approve all   [n] deny   [esc] abort run")
+	if a.autoApproveArmed {
+		hints = lipgloss.NewStyle().Foreground(t.Warning).Bold(true).Render(
+			"⚠ press A again to run ALL writes and commands without asking until you quit · any other key cancels")
+	}
 	queued := ""
 	if len(a.approvalQueue) > 0 {
 		queued = lipgloss.NewStyle().Foreground(t.Subtle).
@@ -191,7 +195,16 @@ func (a *App) handleApprovalKeys(msg tea.KeyMsg) tea.Cmd {
 	tc := *a.approvalCurrent
 	name := tc.Function.Name
 
-	switch msg.String() {
+	// [A] is two-step: the first press only arms it; the next key either
+	// confirms (A) or disarms it and is handled as usual.
+	key := msg.String()
+	if key == "A" && !a.autoApproveArmed {
+		a.autoApproveArmed = true
+		return nil
+	}
+	a.autoApproveArmed = false
+
+	switch key {
 	case "y", "enter":
 		a.state = stateChatting
 		a.takeUndoSnapshot(tc)
@@ -202,14 +215,13 @@ func (a *App) handleApprovalKeys(msg tea.KeyMsg) tea.Cmd {
 		a.takeUndoSnapshot(tc)
 		a.appendToolResult(tc, a.runTool(tc))
 	case "A":
-		// Auto-approve from here on: switch the policy to "always" (same
-		// as /agent policy always, persisted) and run this call. Queue
-		// entries waiting behind it stay approved — nextApprovalOrContinue
-		// only re-prompts when the policy still asks.
-		a.approvalPolicy = "always"
-		a.sessionAllowed = map[string]bool{}
-		a.persistConfig()
-		a.addSystemMessage("Approval policy set to always — mutating tools will run without further prompts this session. (/agent policy ask restores prompts.)")
+		// Confirmed auto-approve: every mutating tool runs unprompted until
+		// the app exits. Deliberately not persisted — a saved "always" would
+		// silently apply to the next session in any project. Queue entries
+		// waiting behind this call stay approved: nextApprovalOrContinue only
+		// re-prompts while toolNeedsApproval says so.
+		a.sessionAutoApprove = true
+		a.addSystemMessage("⚠ Auto-approve on until you quit — writes, edits, commands, git and MCP calls will run without prompts. /agent policy ask turns prompts back on.")
 		a.state = stateChatting
 		a.takeUndoSnapshot(tc)
 		a.appendToolResult(tc, a.runTool(tc))
@@ -538,10 +550,11 @@ func (a *App) cmdAgentExtended(args []string) (bool, tea.Cmd) {
 		case "ask", "always", "never":
 			a.approvalPolicy = strings.ToLower(args[1])
 			a.sessionAllowed = map[string]bool{}
+			a.sessionAutoApprove = false
 			a.persistConfig()
 			msg := "Approval policy set to " + a.approvalPolicy + "."
-			if a.approvalPolicy == "never" {
-				msg += " ⚠ Mutating tools will run without any confirmation."
+			if a.approvalPolicy != "ask" {
+				msg += " ⚠ Mutating tools will run without any confirmation — saved, so this also applies to future sessions. /agent policy ask restores prompts."
 			}
 			a.addSystemMessage(msg)
 		default:

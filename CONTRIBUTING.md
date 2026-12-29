@@ -43,6 +43,9 @@ go test -race ./...
 Guidelines:
 
 - Keep pull requests focused — one fix or feature per PR.
+- Changes to the agent's safety checks (`resolveAgentPath`, `isGitRefSafe`,
+  the approval gate) need tests. Run the matching fuzz target for a minute:
+  `go test ./ui -run '^$' -fuzz '^FuzzResolveAgentPath$' -fuzztime 1m`.
 - Add or update tests for behavior changes. The `ui` package tests drive the
   `App` directly, without a TTY; see the Testing section of the
   architecture doc.
