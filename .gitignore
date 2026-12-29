@@ -1,0 +1,18 @@
+# Build artifacts
+prettyLama
+prettylama
+*.test
+*.out
+coverage.txt
+
+# macOS
+.DS_Store
+
+# Editor / tooling
+.idea/
+.vscode/
+*.swp
+# Local, per-user data (not part of the project)
+.prettylama/
+.dsh-composer-history/
+dist/
