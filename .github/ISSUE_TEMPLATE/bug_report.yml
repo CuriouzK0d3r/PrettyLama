@@ -1,0 +1,48 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Security problems go through
+        [private reporting](https://github.com/CuriouzK0d3r/PrettyLama/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `prettylama -m ...`
+        2. Type ...
+        3. See ...
+  - type: input
+    id: version
+    attributes:
+      label: PrettyLama version
+      description: Output of `prettylama --version` (or `/version` in the app)
+    validations:
+      required: true
+  - type: input
+    id: ollama
+    attributes:
+      label: Ollama version and model
+      placeholder: "ollama 0.x.y, qwen3:8b"
+  - type: input
+    id: env
+    attributes:
+      label: OS and terminal
+      placeholder: "macOS 15, Ghostty / Ubuntu 24.04, Windows Terminal"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or logs
+      description: A screenshot often says more than words for rendering bugs.
