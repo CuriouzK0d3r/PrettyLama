@@ -2,12 +2,11 @@ package ui
 
 import (
 	"fmt"
-	"github.com/CuriouzK0d3r/PrettyLama/ollama"
+	"time"
+
 	"github.com/CuriouzK0d3r/PrettyLama/storage"
 	"github.com/CuriouzK0d3r/PrettyLama/version"
 	"github.com/CuriouzK0d3r/PrettyLama/voice"
-	"strings"
-	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -136,15 +135,26 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.filterModels()
 		a.state = stateModelPicker
 
+		// A model named on the command line (--model) wins; it applies only
+		// to the first load, so a later /remote or refresh behaves as usual.
+		if want := a.preferredModel; want != "" {
+			a.preferredModel = ""
+			if i := a.findModel(want); i >= 0 {
+				cmd := a.selectModel(i)
+				a.flushRemoteNotice()
+				return a, cmd
+			}
+			a.flushRemoteNotice()
+			a.pickerNotice = "model " + want + " not found on this server — pick one below"
+			return a, nil
+		}
+
 		// Resume the last-used model when it is still available.
 		if a.cfg != nil && a.cfg.LastModel != "" {
-			last := strings.ToLower(a.cfg.LastModel)
-			for i, m := range a.models {
-				if strings.ToLower(ollama.FormatModelName(m.Name)) == last {
-					cmd := a.selectModel(i)
-					a.flushRemoteNotice()
-					return a, cmd
-				}
+			if i := a.findModel(a.cfg.LastModel); i >= 0 {
+				cmd := a.selectModel(i)
+				a.flushRemoteNotice()
+				return a, cmd
 			}
 		}
 		a.flushRemoteNotice()

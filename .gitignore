@@ -1,6 +1,6 @@
 # Build artifacts
-prettyLama
-prettylama
+/prettyLama
+/prettylama
 *.test
 *.out
 coverage.txt

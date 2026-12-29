@@ -59,6 +59,21 @@ go build -o prettylama ./cmd/prettylama
 ./prettylama
 ```
 
+## Command line
+
+| Flag | Meaning |
+| --- | --- |
+| `-m`, `--model <name>` | open (or answer with) this model instead of the last one you used |
+| `--host <addr>` | Ollama server for this run; beats `OLLAMA_HOST`, `PRETTYLAMA_BASE_URL` and `/remote` |
+| `-p`, `--prompt <text>` | answer once and print the reply to stdout, without the TUI |
+| `-s`, `--system <text>` | system prompt for `-p` (default: your saved `/system` prompt) |
+| `-v`, `--version` / `-h`, `--help` | version / help |
+
+Input that is piped or redirected (`git diff | prettylama -p "review"`,
+`prettylama < notes.md`) is answered once too, with the `-p` text as the
+instruction. If `--model` names a model the server doesn't have, the TUI
+opens the model picker and says so.
+
 ## First run
 
 On startup PrettyLama connects to Ollama (auto-detected at

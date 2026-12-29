@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Command-line flags: `--model`, `--host`, `--version` and `--help`.
+- One-shot mode: `-p "<prompt>"`, or piped or redirected input, answers
+  once on stdout without opening the TUI, e.g.
+  `git diff | prettylama -p "write a commit message"`.
+- Prebuilt release archives for macOS, Linux and Windows (GoReleaser), plus
+  a VHS script for the README demo.
 - Fuzz tests for the agent's path jail, git ref validation and fuzzy edit
   matching, run in CI.
 

@@ -14,6 +14,11 @@ It renders streaming responses with markdown, supports local and cloud models,
 web search with optional summarization, persistent sessions, themes, and an
 animated llama mascot that reacts to your conversation.
 
+<!-- Demo: record with `vhs docs/assets/demo.tape` (see the comments in that
+     file), commit docs/assets/demo.gif, then uncomment the next line.
+![PrettyLama demo](docs/assets/demo.gif)
+-->
+
 > **Docs:** the full [user guide](docs/user-guide.md) covers every command,
 > key binding and setting; [architecture.md](docs/architecture.md) explains
 > how the app is built and how to extend it. The sections below are the
@@ -139,6 +144,13 @@ animated llama mascot that reacts to your conversation.
 
 ## Install
 
+**Prebuilt binaries** for macOS, Linux and Windows (amd64 and arm64) are
+attached to every [release](https://github.com/CuriouzK0d3r/PrettyLama/releases):
+download the archive for your platform, extract it, and put `prettylama` on
+your `PATH`. `checksums.txt` lists the SHA-256 of each archive.
+
+**With Go:**
+
 ```sh
 go install github.com/CuriouzK0d3r/PrettyLama/cmd/prettylama@latest
 prettylama
@@ -154,8 +166,38 @@ go build -o prettylama ./cmd/prettylama
 ./prettylama
 ```
 
+## Usage
+
+```sh
+prettylama                          # open the TUI (resumes your last model)
+prettylama -m qwen3                 # open the TUI with a specific model
+prettylama --host 192.168.1.50      # use another Ollama server
+
+prettylama -p "explain goroutines in one paragraph"      # answer once, print, exit
+git diff | prettylama -p "write a commit message for this"
+prettylama -p "summarize" < notes.md
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `-m`, `--model <name>` | model to use; the `:latest` tag is optional (default: the last model you picked) |
+| `--host <addr>` | Ollama server for this run, e.g. `192.168.1.50`, `host:11434` or `https://host`; beats `OLLAMA_HOST`, `PRETTYLAMA_BASE_URL` and `/remote` |
+| `-p`, `--prompt <text>` | answer non-interactively: the reply streams to stdout and the program exits |
+| `-s`, `--system <text>` | system prompt for `-p` (default: your saved `/system` prompt) |
+| `-v`, `--version` | print the version |
+| `-h`, `--help` | show help |
+
+With `-p`, or when input is piped or redirected, PrettyLama answers once
+without opening the TUI. Piped input is sent along with the `-p`
+instruction, so `cmd | prettylama -p "..."` works like a filter. Replies go
+to stdout and errors to stderr: the exit code is 1 on errors and 130 when
+interrupted. Your saved sampling settings, context size and `/nothink`
+apply here too, and thinking models' reasoning is not printed.
+
+### Choosing a server
+
 Ollama is auto-detected at `localhost:11434`. To point at a remote or
-non-default server, set either:
+non-default server, pass `--host` or set either:
 
 ```sh
 export OLLAMA_HOST=192.168.1.50:11434   # Ollama's own convention
@@ -519,6 +561,22 @@ To stamp a version into the binary (shown by `/version`):
 
 ```sh
 go build -ldflags "-X github.com/CuriouzK0d3r/PrettyLama/version.Version=$(git describe --tags --always)" -o prettylama ./cmd/prettylama
+```
+
+To build release archives locally the way CI does (output in `dist/`):
+
+```sh
+goreleaser release --snapshot --clean
+```
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which tests the code
+and publishes the archives and checksums to a GitHub release.
+
+To re-record the README demo GIF with [VHS](https://github.com/charmbracelet/vhs)
+(needs a running Ollama):
+
+```sh
+DEMO_MODEL=llama3.2 vhs docs/assets/demo.tape
 ```
 
 To dump ASCII screenshots of every screen for visual review:

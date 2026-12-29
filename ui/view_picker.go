@@ -48,6 +48,9 @@ func (a *App) renderModelPicker(t Theme) string {
 		lipgloss.NewStyle().Foreground(t.Foreground).Bold(true).Render(" PrettyLama"),
 	)
 	subtitle := lipgloss.NewStyle().Foreground(t.Subtle).Render("select a model to start chatting")
+	if a.pickerNotice != "" {
+		subtitle = lipgloss.NewStyle().Foreground(t.Error).Render(truncateText(a.pickerNotice, a.width-4))
+	}
 
 	searchW := 46
 	if a.width-10 < searchW {

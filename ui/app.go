@@ -447,6 +447,32 @@ type App struct {
 	voiceSpaceHeld bool
 	voiceSawRepeat bool      // any auto-repeat seen for the current hold
 	voiceLastSpace time.Time // most recent space press or repeat
+
+	// preferredModel is the model requested on the command line (--model).
+	// It wins over cfg.LastModel when the model list first loads.
+	preferredModel string
+	// pickerNotice replaces the model picker's subtitle with an error, e.g.
+	// when --model names a model the server doesn't have.
+	pickerNotice string
+}
+
+// PreferModel asks the app to open name once the model list loads, instead
+// of the last-used model. An unknown name falls back to the model picker
+// with an error notice.
+func (a *App) PreferModel(name string) {
+	a.preferredModel = strings.TrimSpace(name)
+}
+
+// findModel returns the index of the model whose name matches name, with or
+// without the ":latest" tag and ignoring case, or -1.
+func (a *App) findModel(name string) int {
+	want := strings.ToLower(ollama.FormatModelName(strings.TrimSpace(name)))
+	for i, m := range a.models {
+		if strings.ToLower(ollama.FormatModelName(m.Name)) == want {
+			return i
+		}
+	}
+	return -1
 }
 
 func NewApp() *App {

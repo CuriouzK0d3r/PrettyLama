@@ -595,6 +595,7 @@ func (a *App) startSummarizeStream() tea.Cmd {
 }
 
 func (a *App) selectModel(idx int) tea.Cmd {
+	a.pickerNotice = ""
 	if a.voiceMode {
 		a.stopVoiceActivity()
 	}
