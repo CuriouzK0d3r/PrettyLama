@@ -1,0 +1,8 @@
+# Keep LF line endings on every platform: gofmt (and CI's formatting
+# check) rejects the CRLF endings Git would otherwise check out on Windows.
+* text=auto eol=lf
+
+# Binary files: never touch line endings.
+*.gif binary
+*.png binary
+*.jpg binary
