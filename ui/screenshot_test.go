@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/CuriouzK0d3r/PrettyLama/internal/testhome"
 	"github.com/CuriouzK0d3r/PrettyLama/ollama"
 	"github.com/CuriouzK0d3r/PrettyLama/storage"
 
@@ -50,7 +51,7 @@ func TestDumpScreens(t *testing.T) {
 
 	lipgloss.SetColorProfile(termenv.TrueColor)
 
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 	a := NewApp()
 	a.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	a.mascotFrame = 12

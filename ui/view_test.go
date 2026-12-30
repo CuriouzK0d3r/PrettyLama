@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/CuriouzK0d3r/PrettyLama/internal/testhome"
 	"github.com/CuriouzK0d3r/PrettyLama/ollama"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -16,7 +17,7 @@ func newTestApp(t *testing.T) *App {
 	t.Helper()
 	// Isolate storage (history/config) from the real user home directory so
 	// tests never read or write ~/.prettylama.
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 	a := NewApp()
 	a.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	return a

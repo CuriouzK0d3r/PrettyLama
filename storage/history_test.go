@@ -5,7 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/CuriouzK0d3r/PrettyLama/internal/testhome"
 	"github.com/CuriouzK0d3r/PrettyLama/ollama"
 )
 
@@ -60,7 +62,7 @@ func TestDeriveSessionTitle(t *testing.T) {
 }
 
 func TestSaveSessionTitles(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 
 	// explicit title is kept verbatim
 	if err := SaveSession("llama3.2", []ollama.Message{{Role: "user", Content: "hi"}}, "My chat"); err != nil {
@@ -82,7 +84,7 @@ func TestSaveSessionTitles(t *testing.T) {
 }
 
 func TestHistoryLimitKeepsRecent(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 
 	for i := 0; i < 25; i++ {
 		if err := SaveSessionWithLimit("llama3.2", []ollama.Message{{Role: "user", Content: "m"}}, "", 10); err != nil {
@@ -96,7 +98,7 @@ func TestHistoryLimitKeepsRecent(t *testing.T) {
 }
 
 func TestPinnedSessionsSurviveTrim(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 
 	// pin the first session so the trim must keep it despite the cap
 	if err := SaveSessionWithLimit("llama3.2", []ollama.Message{{Role: "user", Content: "first"}}, "", 3); err != nil {
@@ -132,7 +134,7 @@ func TestPinnedSessionsSurviveTrim(t *testing.T) {
 }
 
 func TestSaveTranscriptMarkdown(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 
 	path, err := SaveTranscriptMarkdown("my trip", "# Hello\n\nbody")
 	if err != nil {
@@ -174,5 +176,34 @@ func TestSaveTranscriptMarkdown(t *testing.T) {
 	}
 	if !strings.HasPrefix(filepath.Base(path4), "chat-") {
 		t.Errorf("default name = %q, want chat-<timestamp>.md", filepath.Base(path4))
+	}
+}
+
+func TestSessionIDsAreUniqueWithinOneSecond(t *testing.T) {
+	testhome.Set(t, t.TempDir())
+	msgs := []ollama.Message{{Role: "user", Content: "hi"}}
+	for i := 0; i < 5; i++ {
+		if err := SaveSession("llama3.2", msgs, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h, err := LoadHistory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, s := range h.Sessions {
+		if seen[s.ID] {
+			t.Fatalf("duplicate session ID %s", s.ID)
+		}
+		seen[s.ID] = true
+	}
+}
+
+func TestNewSessionIDSkipsTakenValues(t *testing.T) {
+	now := time.Unix(0, 42)
+	h := &History{Sessions: []Session{{ID: "42"}, {ID: "43"}}}
+	if got := newSessionID(h, now); got != "44" {
+		t.Fatalf("newSessionID = %s, want 44 (next free value)", got)
 	}
 }

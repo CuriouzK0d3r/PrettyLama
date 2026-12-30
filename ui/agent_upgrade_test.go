@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/CuriouzK0d3r/PrettyLama/internal/testhome"
 	"github.com/CuriouzK0d3r/PrettyLama/ollama"
 	"github.com/CuriouzK0d3r/PrettyLama/storage"
 
@@ -231,7 +232,7 @@ func TestPlanModeToggleAndTranscript(t *testing.T) {
 
 func TestPlanModeSavesMarkdownOnTodoWrite(t *testing.T) {
 	t.Chdir(t.TempDir())
-	t.Setenv("HOME", t.TempDir()) // isolate ~/.prettylama/saves
+	testhome.Set(t, t.TempDir()) // isolate ~/.prettylama/saves
 
 	a := newTestApp(t)
 	a.chatModel = "llama3.2"
@@ -329,7 +330,7 @@ func TestPlanModeSavesMarkdownOnTodoWrite(t *testing.T) {
 }
 
 func TestPlanModeOffSkipsFile(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 
 	a := newTestApp(t)
 	a.agentMode = true
@@ -349,7 +350,7 @@ func TestPlanModeOffSkipsFile(t *testing.T) {
 }
 
 func TestPlanModePersistsInConfig(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 
 	a := newTestApp(t)
 	a.state = stateChatting

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/CuriouzK0d3r/PrettyLama/internal/testhome"
 	"github.com/CuriouzK0d3r/PrettyLama/ollama"
 	"github.com/CuriouzK0d3r/PrettyLama/storage"
 
@@ -63,7 +64,7 @@ func TestReadAttachment(t *testing.T) {
 
 func TestReadAttachmentExpandsHome(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	testhome.Set(t, home)
 	if err := os.WriteFile(filepath.Join(home, "todo.txt"), []byte("task"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -690,7 +691,7 @@ func TestImageAttachmentCard(t *testing.T) {
 }
 
 func TestFilePickerSelectFlow(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 	a := NewApp()
 	a.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	a.chatModel = "llama3.2"

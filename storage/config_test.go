@@ -3,12 +3,13 @@ package storage
 import (
 	"testing"
 
+	"github.com/CuriouzK0d3r/PrettyLama/internal/testhome"
 	"github.com/CuriouzK0d3r/PrettyLama/mcp"
 	"github.com/CuriouzK0d3r/PrettyLama/ollama"
 )
 
 func TestConfigRoundTrip(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 
 	c := &Config{Theme: "Sunset", LastModel: "llama3.2", SearchCount: 7, SystemPrompt: "be brief", NoThink: true,
 		Voice: "Samantha", VoiceRate: 190, VoiceModel: "/models/ggml-small.bin"}
@@ -29,7 +30,7 @@ func TestConfigRoundTrip(t *testing.T) {
 }
 
 func TestConfigMCPRoundTrip(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 
 	c := &Config{MCPServers: map[string]mcp.ServerConfig{
 		"notes": {
@@ -57,7 +58,7 @@ func TestConfigMCPRoundTrip(t *testing.T) {
 }
 
 func TestLoadConfigMissing(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 
 	c, err := LoadConfig()
 	if err != nil {
@@ -69,7 +70,7 @@ func TestLoadConfigMissing(t *testing.T) {
 }
 
 func TestSaveAndDeleteSession(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 
 	if err := SaveSession("llama3.2", []ollama.Message{{Role: "user", Content: "hi"}}, ""); err != nil {
 		t.Fatalf("save: %v", err)

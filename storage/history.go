@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -143,7 +144,7 @@ func SaveSessionWithLimit(model string, messages []ollama.Message, title string,
 		title = DeriveSessionTitle(messages)
 	}
 
-	sessionID := fmt.Sprintf("%d", time.Now().Unix())
+	sessionID := newSessionID(h, time.Now())
 	h.Sessions = append(h.Sessions, Session{
 		ID:        sessionID,
 		Model:     model,
@@ -222,4 +223,21 @@ func DeleteSession(id string) error {
 
 	h.Sessions = append(h.Sessions[:idx], h.Sessions[idx+1:]...)
 	return SaveHistory(h)
+}
+
+// newSessionID returns an ID no saved session uses yet. IDs are decimal
+// timestamps: nanoseconds for new sessions (older saves used whole seconds,
+// so two saves in the same second used to collide and pin/delete could hit
+// the wrong one). A clock that doesn't advance between saves, as on some
+// Windows timers, is handled by counting up past any taken value.
+func newSessionID(h *History, now time.Time) string {
+	taken := make(map[string]bool, len(h.Sessions))
+	for _, s := range h.Sessions {
+		taken[s.ID] = true
+	}
+	n := now.UnixNano()
+	for taken[strconv.FormatInt(n, 10)] {
+		n++
+	}
+	return strconv.FormatInt(n, 10)
 }

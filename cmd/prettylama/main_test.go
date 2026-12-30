@@ -10,13 +10,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/CuriouzK0d3r/PrettyLama/internal/testhome"
 	"github.com/CuriouzK0d3r/PrettyLama/ollama"
 	"github.com/CuriouzK0d3r/PrettyLama/version"
 )
 
 func runArgs(t *testing.T, stdin string, piped bool, args ...string) (int, string, string) {
 	t.Helper()
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 	var out, errOut strings.Builder
 	code := run(args, strings.NewReader(stdin), piped, &out, &errOut)
 	return code, out.String(), errOut.String()

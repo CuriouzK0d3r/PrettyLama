@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -65,7 +66,9 @@ func TestApiKeyCommandSavesToConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if perm := info.Mode().Perm(); perm != 0600 {
+	// Windows has no Unix permission bits (Go reports 0666 for writable
+	// files); access there follows the user profile's ACLs.
+	if perm := info.Mode().Perm(); runtime.GOOS != "windows" && perm != 0600 {
 		t.Errorf("config.json perms = %o, want 600", perm)
 	}
 }

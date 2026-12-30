@@ -54,6 +54,8 @@ First public release.
 - `run_command`'s timeout didn't stop commands that the shell runs as a
   child process (every command under dash, Ubuntu's `sh`, and multi-command
   lines everywhere). The whole process tree is now killed on timeout.
+- Sessions saved within the same second got the same ID, so pinning or
+  deleting one could affect another. IDs are now unique.
 
 [Unreleased]: https://github.com/CuriouzK0d3r/PrettyLama/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/CuriouzK0d3r/PrettyLama/releases/tag/v0.1.0

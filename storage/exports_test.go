@@ -5,10 +5,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/CuriouzK0d3r/PrettyLama/internal/testhome"
 )
 
 func TestSaveResponseMarkdownWritesFile(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 
 	content := "# Answer\n\nSome **markdown** body.\n"
 	path, err := SaveResponseMarkdown("llama3.2", content)
@@ -41,7 +43,7 @@ func TestSaveResponseMarkdownWritesFile(t *testing.T) {
 }
 
 func TestSaveResponseMarkdownAvoidsCollisions(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 
 	first, err := SaveResponseMarkdown("llama3.2", "one")
 	if err != nil {
@@ -66,7 +68,7 @@ func TestSaveResponseMarkdownAvoidsCollisions(t *testing.T) {
 }
 
 func TestSavePlanMarkdownRewritesInPlace(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 
 	p1, err := SavePlanMarkdown("", "---\ntype: plan\n---\n\n- [ ] step\n")
 	if err != nil {

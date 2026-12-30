@@ -9,6 +9,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/CuriouzK0d3r/PrettyLama/internal/testhome"
 )
 
 // stubSpeak swaps the utterance command for a fast no-op and restores it,
@@ -120,7 +122,7 @@ func TestDownloadModelProgress(t *testing.T) {
 func TestEnsureModelSkipsExisting(t *testing.T) {
 	dir := t.TempDir()
 	// ModelDir always resolves to ~/.prettylama/voice, so point HOME there.
-	t.Setenv("HOME", dir)
+	testhome.Set(t, dir)
 	voiceDir := filepath.Join(dir, ".prettylama", "voice")
 	if err := os.MkdirAll(voiceDir, 0o755); err != nil {
 		t.Fatal(err)

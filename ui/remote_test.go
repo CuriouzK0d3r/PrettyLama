@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/CuriouzK0d3r/PrettyLama/internal/testhome"
 	"github.com/CuriouzK0d3r/PrettyLama/ollama"
 	"github.com/CuriouzK0d3r/PrettyLama/storage"
 
@@ -229,7 +230,7 @@ func TestRemoteBareHostDefaultsPort(t *testing.T) {
 
 func TestNewAppAppliesSavedBaseURL(t *testing.T) {
 	stashBaseURL(t)
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 	t.Setenv("PRETTYLAMA_BASE_URL", "")
 	t.Setenv("OLLAMA_HOST", "")
 
@@ -247,7 +248,7 @@ func TestNewAppAppliesSavedBaseURL(t *testing.T) {
 
 func TestNewAppEnvOverridesSavedBaseURL(t *testing.T) {
 	stashBaseURL(t)
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 	t.Setenv("PRETTYLAMA_BASE_URL", "")
 	t.Setenv("OLLAMA_HOST", "env-host:5555")
 

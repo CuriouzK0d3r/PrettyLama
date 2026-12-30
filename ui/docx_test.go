@@ -11,6 +11,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/CuriouzK0d3r/PrettyLama/internal/testhome"
 	"github.com/CuriouzK0d3r/PrettyLama/ollama"
 )
 
@@ -139,7 +140,7 @@ func TestDOCXAttachableAndSelectable(t *testing.T) {
 }
 
 func TestDOCXSendsThroughChatPipeline(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 	var chatReq map[string]any
 	chatTestServer(t, []string{"got the doc"}, &chatReq)
 
