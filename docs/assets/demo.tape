@@ -46,7 +46,7 @@ Sleep 2.5s
 # Agent mode reads the project it was launched in
 Ctrl+A
 Sleep 1s
-Type "List the Go packages in this repo with one line on what each does."
+Type "Read go.mod and tell me in three bullets what the main dependencies are for."
 Sleep 500ms
 Enter
 Sleep 2s

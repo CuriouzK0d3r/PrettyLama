@@ -14,10 +14,8 @@ It renders streaming responses with markdown, supports local and cloud models,
 web search with optional summarization, persistent sessions, themes, and an
 animated llama mascot that reacts to your conversation.
 
-<!-- Demo: record with `vhs docs/assets/demo.tape` (see the comments in that
-     file), commit docs/assets/demo.gif, then uncomment the next line.
+<!-- Re-record with `vhs docs/assets/demo.tape`. -->
 ![PrettyLama demo](docs/assets/demo.gif)
--->
 
 > **Docs:** the full [user guide](docs/user-guide.md) covers every command,
 > key binding and setting; [architecture.md](docs/architecture.md) explains
