@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -20,6 +21,9 @@ import (
 // returns canned text. Speech is disabled unless a test opts in.
 func voiceTestEnv(t *testing.T, transcript string) *int32 {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("voice recording is not supported on Windows")
+	}
 
 	origFFmpeg := voice.FFmpegBin
 	voice.FFmpegBin = "/usr/bin/true"
@@ -308,11 +312,12 @@ func TestVoiceEmptyTranscriptGoesIdle(t *testing.T) {
 }
 
 func TestVoiceTranscribeErrorShowsNotice(t *testing.T) {
-	orig := voiceTranscribeFn
+	// stub the recorder like the other voice tests: without it this test
+	// opened the real microphone locally and crashed on CI (no ffmpeg)
+	voiceTestEnv(t, "ignored")
 	voiceTranscribeFn = func(ctx context.Context, wav, model, prompt string, onProgress func(voice.Progress)) (string, error) {
 		return "", context.DeadlineExceeded
 	}
-	t.Cleanup(func() { voiceTranscribeFn = orig })
 
 	a := newTestApp(t)
 	a.voiceSpeak = nil
@@ -323,6 +328,9 @@ func TestVoiceTranscribeErrorShowsNotice(t *testing.T) {
 
 	a.Update(vkey("space"))
 	cmd := a.voiceSpaceUp()
+	if cmd == nil {
+		t.Fatalf("releasing space should stop recording and transcribe (phase %v)", a.voicePhase)
+	}
 	a.Update(cmd())
 
 	if a.voicePhase != voiceIdle {
@@ -384,6 +392,7 @@ func TestVoiceInterruptStopsStreamAndSpeech(t *testing.T) {
 }
 
 func TestVoiceSpeakInterruptWithSpace(t *testing.T) {
+	voiceTestEnv(t, "ignored") // barging in starts the (stubbed) recorder
 	a := newTestApp(t)
 	a.voiceSpeak = nil
 	a.chatModel = "llama3.2"

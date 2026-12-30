@@ -125,3 +125,27 @@ func TestExecuteToolThreadsTimeout(t *testing.T) {
 		t.Fatalf("configured cap not honored (took %v)", elapsed)
 	}
 }
+
+// TestRunCommandToolTimeoutKillsChildren covers commands the shell runs as a
+// child process (anything that isn't a single trailing command, and every
+// command under dash, Ubuntu's sh). Killing only the shell left the child
+// holding the output pipe, so the timeout waited for it to finish anyway.
+func TestRunCommandToolTimeoutKillsChildren(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("test shells out with sh -c")
+	}
+
+	start := time.Now()
+	out := runCommandTool("sleep 5; echo never", 200*time.Millisecond)
+	elapsed := time.Since(start)
+
+	if !strings.Contains(out.Output, "timed out after") {
+		t.Fatalf("expected timeout status, got: %q", out.Output)
+	}
+	if strings.Contains(out.Output, "never") {
+		t.Fatal("the command kept running after the timeout")
+	}
+	if elapsed > 3*time.Second {
+		t.Fatalf("child process outlived the timeout (took %v)", elapsed)
+	}
+}

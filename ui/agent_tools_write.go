@@ -248,6 +248,10 @@ func runCommandTool(command string, timeout ...time.Duration) toolResult {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, shell, flag, command)
 	cmd.Dir = wd
+	killProcessTreeOnCancel(cmd)
+	// backstop: once the command is killed, stop waiting for its output
+	// pipes after a short grace even if some descendant still holds them
+	cmd.WaitDelay = 2 * time.Second
 	out, err := cmd.CombinedOutput()
 	if len(out) > agentCommandOutputLimit {
 		out = append(out[:agentCommandOutputLimit], []byte("\n…(output truncated)")...)
