@@ -6,34 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Added
-
-- Command-line flags: `--model`, `--host`, `--version` and `--help`.
-- One-shot mode: `-p "<prompt>"`, or piped or redirected input, answers
-  once on stdout without opening the TUI, e.g.
-  `git diff | prettylama -p "write a commit message"`.
-- Prebuilt release archives for macOS, Linux and Windows (GoReleaser), plus
-  a VHS script for the README demo.
-- Fuzz tests for the agent's path jail, git ref validation and fuzzy edit
-  matching, run in CI.
-
-### Changed
-
-- **Auto-approve (`A`) now takes two presses and lasts only for the current
-  session.** Previously one `A` saved the `always` policy to config.json, so
-  it silently applied to every later session in any project. A
-  `⚠ auto-approve` chip shows in the mode bar whenever prompts are off.
-- The docs now state clearly that `run_command` is not sandboxed.
-
-### Fixed
-
-- **Security:** the agent's path jail could be escaped through a symlink
-  that points outside the project, when the rest of the path didn't exist
-  yet (`outlink/new/dir/file`): `write_file` created the missing
-  directories and wrote outside the project. Broken (dangling) symlinks are
-  now refused too.
-
-## [0.1.0]
+## [0.1.0] - 2026-12-30
 
 First public release.
 
@@ -53,11 +26,34 @@ First public release.
   platform text-to-speech
 - Persistent sessions, exports, themes, skills and sampling controls
 - The animated llama mascot
+- Command-line flags: `--model`, `--host`, `--version` and `--help`
+- One-shot mode: `-p "<prompt>"`, or piped or redirected input, answers
+  once on stdout without opening the TUI, e.g.
+  `git diff | prettylama -p "write a commit message"`
+- Prebuilt release archives for macOS, Linux and Windows (amd64 and arm64)
+- Fuzz tests for the agent's path jail, git ref validation and fuzzy edit
+  matching, run in CI
 
 ### Changed
 
-- Environment variables now use the `PRETTYLAMA_` prefix. The earlier
+- Environment variables use the `PRETTYLAMA_` prefix. The earlier
   `PRETTYLLAMA_` spelling is still read as a fallback.
+- **Auto-approve (`A`) takes two presses and lasts only for the current
+  session.** Previously one `A` saved the `always` policy to config.json, so
+  it silently applied to every later session in any project. A
+  `⚠ auto-approve` chip shows in the mode bar whenever prompts are off.
+- The docs state clearly that `run_command` is not sandboxed.
+
+### Fixed
+
+- **Security:** the agent's path jail could be escaped through a symlink
+  that points outside the project, when the rest of the path didn't exist
+  yet (`outlink/new/dir/file`): `write_file` created the missing
+  directories and wrote outside the project. Broken (dangling) symlinks are
+  now refused too.
+- `run_command`'s timeout didn't stop commands that the shell runs as a
+  child process (every command under dash, Ubuntu's `sh`, and multi-command
+  lines everywhere). The whole process tree is now killed on timeout.
 
 [Unreleased]: https://github.com/CuriouzK0d3r/PrettyLama/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/CuriouzK0d3r/PrettyLama/releases/tag/v0.1.0
