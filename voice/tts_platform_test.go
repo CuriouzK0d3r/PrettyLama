@@ -1,6 +1,7 @@
 package voice
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -41,7 +42,8 @@ func TestSpeakCmdDarwin(t *testing.T) {
 
 func TestSpeakCmdWindows(t *testing.T) {
 	cmd := speakCmdFor("windows", "powershell", "Microsoft Zira", 200, "it's ready")
-	if !strings.HasSuffix(cmd.Path, "powershell") {
+	// on Windows exec resolves the name to ...\powershell.exe
+	if bin := strings.TrimSuffix(strings.ToLower(filepath.Base(cmd.Path)), ".exe"); bin != "powershell" {
 		t.Errorf("windows binary = %q", cmd.Path)
 	}
 	if !strings.Contains(strings.Join(cmd.Args, " "), "-NoProfile -Command") {

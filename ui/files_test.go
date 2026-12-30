@@ -708,6 +708,13 @@ func TestFilePickerSelectFlow(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, "todo.txt"), []byte("task"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// NewApp creates ~/.prettylama. The picker hides dot-folders on Unix but
+	// not on Windows (it uses the hidden attribute there), where it would be
+	// listed first and enter would open it; remove it so the listing is the
+	// same everywhere.
+	if err := os.RemoveAll(filepath.Join(home, ".prettylama")); err != nil {
+		t.Fatal(err)
+	}
 
 	a.input.SetValue("/file")
 	_, cmd := a.Update(tea.KeyMsg{Type: tea.KeyEnter})
